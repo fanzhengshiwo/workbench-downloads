@@ -1,0 +1,25 @@
+name: Assemble Windows installers
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: windows-installers
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Reassemble and verify the three approved binaries
+        run: |
+          set -euo pipefail
+          gh release download windows-x64 --dir parts
+          for name in Shuye-Setup.exe moyu-Setup.exe mochao-Setup.exe; do
+            cat "parts/$name".part??? > "$name"
+          done
+          sha256sum -c parts/SHA256SUMS.txt
+          gh release upload windows-x64 Shuye-Setup.exe moyu-Setup.exe mochao-Setup.exe --clobber
+          for file in parts/*.part???; do
+            gh release delete-asset windows-x64 "$(basename "$file")" --yes
+          done
+          gh release edit windows-x64 --draft=false --latest
